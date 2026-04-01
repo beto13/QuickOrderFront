@@ -13,16 +13,22 @@ export interface CategoryDto {
   displayOrder: number
 }
 
-export interface MenuProductDto {
+// Producto dentro de una categoría del menú (respuesta de /api/menu/{id})
+export interface MenuItemDto {
   id: number
-  productId: number
-  productName: string
-  productDescription: string | null
-  productImageUrl: string | null
+  name: string
+  description: string | null
+  imageUrl: string | null
+  price: number
   categoryId: number
   categoryName: string
-  price: number
-  isAvailable: boolean
+}
+
+export interface MenuCategoryDto {
+  id: number
+  name: string
+  displayOrder: number
+  products: MenuItemDto[]
 }
 
 export interface ModifierDto {
@@ -48,7 +54,8 @@ export interface ProductDetailDto {
 
 export interface TableDto {
   id: number
-  number: number
+  number: string
+  isActive: boolean
   menuId: number
 }
 

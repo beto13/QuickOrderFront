@@ -1,10 +1,7 @@
-// Pantalla principal del menú: muestra categorías y productos.
-// El usuario puede filtrar por categoría y tap en un producto para ver detalle.
-
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { getMenuProducts } from '../api/menus'
+import { getMenu } from '../api/menus'
 import ProductCard from '../components/ProductCard'
 import CartButton from '../components/CartButton'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -12,24 +9,19 @@ import LoadingSpinner from '../components/LoadingSpinner'
 export default function MenuPage() {
   const { menuId } = useParams<{ menuId: string }>()
   const navigate = useNavigate()
-  // `useState` es el hook básico de React para estado local del componente.
-  // Devuelve [valorActual, funcionParaCambiar]. Cuando cambia, el componente se re-renderiza.
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null)
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null)
 
-  const { data: products = [], isLoading } = useQuery({
-    queryKey: ['menu-products', menuId, selectedCategory],
-    queryFn: () => getMenuProducts(Number(menuId), selectedCategory ?? undefined),
+  // El backend ya devuelve todo agrupado por categoría — una sola llamada
+  const { data: categories = [], isLoading } = useQuery({
+    queryKey: ['menu', menuId],
+    queryFn: () => getMenu(Number(menuId)),
     enabled: !!menuId,
   })
 
-  // Derivamos las categorías únicas del listado de productos.
-  // `reduce` construye un Map para evitar duplicados, luego lo convertimos a array.
-  const categories = Array.from(
-    products.reduce((map, p) => {
-      if (!map.has(p.categoryId)) map.set(p.categoryId, p.categoryName)
-      return map
-    }, new Map<number, string>())
-  ).map(([id, name]) => ({ id, name }))
+  // Filtramos en el cliente (los datos ya están cargados, sin llamada extra)
+  const visibleCategories = selectedCategoryId
+    ? categories.filter(c => c.id === selectedCategoryId)
+    : categories
 
   if (isLoading) return <LoadingSpinner text="Cargando menú..." />
 
@@ -41,53 +33,56 @@ export default function MenuPage() {
           <h1 className="text-2xl font-bold text-gray-900">Menú</h1>
         </div>
 
-        {/* Filtro de categorías — scroll horizontal en mobile */}
-        {categories.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto px-4 pb-3 scrollbar-hide">
+        {/* Filtro de categorías */}
+        <div className="flex gap-2 overflow-x-auto px-4 pb-3">
+          <button
+            onClick={() => setSelectedCategoryId(null)}
+            className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+              selectedCategoryId === null
+                ? 'bg-orange-500 text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            Todos
+          </button>
+          {categories.map(cat => (
             <button
-              onClick={() => setSelectedCategory(null)}
+              key={cat.id}
+              onClick={() => setSelectedCategoryId(cat.id)}
               className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                selectedCategory === null
+                selectedCategoryId === cat.id
                   ? 'bg-orange-500 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              Todos
+              {cat.name}
             </button>
-            {categories.map(cat => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                  selectedCategory === cat.id
-                    ? 'bg-orange-500 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        )}
+          ))}
+        </div>
       </div>
 
-      {/* Grid de productos */}
-      <div className="px-4 pt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {products.map(product => (
-          // `key` es obligatorio en listas: ayuda a React a identificar qué cambió
-          <ProductCard
-            key={product.id}
-            product={product}
-            onClick={() => navigate(`/product/${menuId}/${product.id}`)}
-          />
+      {/* Productos agrupados por categoría */}
+      <div className="px-4 pt-4 space-y-6">
+        {visibleCategories.map(cat => (
+          <div key={cat.id}>
+            <h2 className="text-lg font-semibold text-gray-700 mb-3">{cat.name}</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {cat.products.map(product => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onClick={() => navigate(`/product/${menuId}/${product.id}`)}
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
 
-      {products.length === 0 && (
+      {categories.length === 0 && (
         <p className="text-center text-gray-400 mt-20">No hay productos disponibles.</p>
       )}
 
-      {/* Botón flotante del carrito */}
       <CartButton />
     </div>
   )

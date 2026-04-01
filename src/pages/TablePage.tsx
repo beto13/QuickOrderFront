@@ -21,7 +21,7 @@ export default function TablePage() {
   // Internamente maneja loading, error y cacheo automático.
   const { data: table, isLoading, isError } = useQuery({
     queryKey: ['table', tableNumber],
-    queryFn: () => getTableByNumber(Number(tableNumber)),
+    queryFn: () => getTableByNumber(tableNumber!),
     enabled: !!tableNumber,
     retry: false,
   })
