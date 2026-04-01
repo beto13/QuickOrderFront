@@ -75,7 +75,7 @@ export interface CreateOrderRequest {
 
 export interface OrderDto {
   id: number
-  tableNumber: number
+  tableNumber: string
   menuName: string
   status: string
   createdAt: string
@@ -83,17 +83,11 @@ export interface OrderDto {
 }
 
 export interface OrderItemDto {
-  id: number
+  menuProductId: number
   productName: string
   quantity: number
   unitPrice: number
   notes: string | null
-  modifiers: OrderItemModifierDto[]
-}
-
-export interface OrderItemModifierDto {
-  modifierName: string
-  extraPrice: number
 }
 
 // Respuesta genérica del backend: ApiResponse<T>

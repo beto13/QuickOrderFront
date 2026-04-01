@@ -72,15 +72,10 @@ export default function OrderStatusPage() {
         <div className="bg-white rounded-2xl p-4 shadow-sm">
           <h2 className="font-semibold text-gray-900 mb-3">Detalle del pedido</h2>
           <div className="space-y-3">
-            {order.items.map(item => (
-              <div key={item.id} className="flex justify-between text-sm">
+            {(order.items ?? []).map((item, i) => (
+              <div key={i} className="flex justify-between text-sm">
                 <div>
                   <span className="font-medium">{item.quantity}x {item.productName}</span>
-                  {item.modifiers.length > 0 && (
-                    <p className="text-gray-400 text-xs">
-                      {item.modifiers.map(m => m.modifierName).join(', ')}
-                    </p>
-                  )}
                   {item.notes && <p className="text-gray-400 text-xs italic">"{item.notes}"</p>}
                 </div>
                 <span className="text-gray-700">${(item.unitPrice * item.quantity).toFixed(2)}</span>

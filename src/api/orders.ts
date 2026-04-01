@@ -7,6 +7,6 @@ export async function createOrder(request: CreateOrderRequest): Promise<OrderDto
 }
 
 export async function getOrder(orderId: number): Promise<OrderDto> {
-  const res = await client.get<ApiResponse<OrderDto>>(`/orders/${orderId}`)
-  return res.data.data
+  const res = await client.get<ApiResponse<OrderDto[]>>(`/orders/${orderId}`)
+  return res.data.data[0]
 }
