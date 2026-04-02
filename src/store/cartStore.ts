@@ -1,32 +1,33 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import type { CartItem } from '../types'
-
-// `create` define el estado y las acciones juntas.
-// Zustand usa el patrón de "slice": estado + funciones que lo modifican en el mismo objeto.
 
 interface CartState {
   tableId: number | null
   menuId: number | null
+  orderId: number | null
   items: CartItem[]
 
   setTable: (tableId: number, menuId: number) => void
+  setOrderId: (orderId: number) => void
   addItem: (item: Omit<CartItem, 'quantity'>) => void
   removeItem: (menuProductId: number) => void
   updateQuantity: (menuProductId: number, quantity: number) => void
   clearCart: () => void
 
-  // Computed: precio total del carrito
   total: () => number
 }
 
-// `create` recibe una función que recibe `set` y `get`.
-// `set` actualiza el estado. `get` lee el estado actual dentro de una acción.
-export const useCartStore = create<CartState>((set, get) => ({
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
   tableId: null,
   menuId: null,
+  orderId: null,
   items: [],
 
-  setTable: (tableId, menuId) => set({ tableId, menuId }),
+  setTable: (tableId, menuId) => set({ tableId, menuId, orderId: null }),
+  setOrderId: (orderId) => set({ orderId }),
 
   addItem: (newItem) => {
     const items = get().items
@@ -60,11 +61,14 @@ export const useCartStore = create<CartState>((set, get) => ({
     })
   },
 
-  clearCart: () => set({ items: [], tableId: null, menuId: null }),
+  clearCart: () => set({ items: [] }),
 
   total: () =>
     get().items.reduce((sum, item) => {
       const modifiersPrice = item.selectedModifiers.reduce((s, m) => s + m.extraPrice, 0)
       return sum + (item.price + modifiersPrice) * item.quantity
     }, 0),
-}))
+    }),
+    { name: 'quickorder-cart' }
+  )
+)

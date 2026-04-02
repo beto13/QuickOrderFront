@@ -19,13 +19,13 @@ export default function CartButton() {
     <div className="fixed bottom-6 left-4 right-4 z-50">
       <button
         onClick={() => navigate('/cart')}
-        className="w-full bg-orange-500 text-white rounded-2xl py-4 px-6 flex justify-between items-center shadow-lg hover:bg-orange-600 transition-colors"
+        className="w-full bg-yellow-400 text-black rounded-sm py-4 px-6 flex justify-between items-center shadow-lg hover:bg-yellow-300 transition-colors"
       >
-        <span className="bg-orange-400 rounded-lg px-2 py-1 text-sm font-bold">
+        <span className="bg-black text-yellow-400 rounded-sm px-2 py-1 text-sm font-black">
           {itemCount}
         </span>
-        <span className="font-semibold">Ver pedido</span>
-        <span className="font-bold">${total().toFixed(2)}</span>
+        <span className="font-black uppercase tracking-wide text-sm">Ver pedido</span>
+        <span className="font-black">${total().toLocaleString('es-AR')}</span>
       </button>
     </div>
   )

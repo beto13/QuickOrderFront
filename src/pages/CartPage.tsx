@@ -3,21 +3,32 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
-import { createOrder } from '../api/orders'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { createOrder, getOrder } from '../api/orders'
 import { useCartStore } from '../store/cartStore'
 import type { CreateOrderRequest } from '../types'
 
+const OPEN_STATUSES = ['Pending', 'InPreparation']
+
 export default function CartPage() {
   const navigate = useNavigate()
-  const { items, tableId, menuId, updateQuantity, removeItem, clearCart, total } = useCartStore()
+  const { items, tableId, menuId, orderId, updateQuantity, removeItem, clearCart, setOrderId, total } = useCartStore()
   const [error, setError] = useState<string | null>(null)
+
+  const { data: activeOrder } = useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => getOrder(orderId!),
+    enabled: !!orderId,
+  })
+
+  const hasOpenOrder = !!activeOrder && OPEN_STATUSES.includes(activeOrder.status)
 
   // `useMutation` es para operaciones que modifican datos (POST, PUT, DELETE).
   // A diferencia de `useQuery`, no se ejecuta automáticamente — vos llamás `mutate(datos)`.
   const { mutate: submitOrder, isPending } = useMutation({
     mutationFn: (req: CreateOrderRequest) => createOrder(req),
     onSuccess: (order) => {
+      setOrderId(order.id)
       clearCart()
       navigate(`/order/${order.id}`)
     },
@@ -117,18 +128,34 @@ export default function CartPage() {
       )}
 
       {/* Resumen y confirmar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-4 space-y-3">
-        <div className="flex justify-between text-lg font-bold text-gray-900">
+      <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 space-y-3 shadow-lg">
+        <div className="flex justify-between text-lg font-black text-gray-900 uppercase tracking-wide">
           <span>Total</span>
-          <span>${total().toFixed(2)}</span>
+          <span>${total().toLocaleString('es-AR')}</span>
         </div>
-        <button
-          onClick={handleConfirm}
-          disabled={isPending}
-          className="w-full bg-orange-500 text-white rounded-2xl py-4 font-semibold text-lg disabled:opacity-50 hover:bg-orange-600 transition-colors"
-        >
-          {isPending ? 'Enviando pedido...' : 'Confirmar pedido'}
-        </button>
+
+        {hasOpenOrder ? (
+          <div className="space-y-2">
+            <div className="bg-yellow-50 border border-yellow-400 rounded-sm px-4 py-3 text-sm text-gray-800">
+              <p className="font-black uppercase tracking-wide text-yellow-700 text-xs mb-1">Pedido en curso</p>
+              <p>Ya tenés un pedido abierto. Esperá a que sea entregado antes de hacer uno nuevo.</p>
+            </div>
+            <button
+              onClick={() => navigate(`/order/${orderId}`)}
+              className="w-full bg-yellow-400 text-black rounded-sm py-4 font-black text-base uppercase tracking-wide hover:bg-yellow-300 transition-colors"
+            >
+              Ver seguimiento
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={handleConfirm}
+            disabled={isPending}
+            className="w-full bg-yellow-400 text-black rounded-sm py-4 font-black text-base uppercase tracking-wide disabled:opacity-50 hover:bg-yellow-300 transition-colors"
+          >
+            {isPending ? 'Enviando pedido...' : 'Confirmar pedido'}
+          </button>
+        )}
       </div>
     </div>
   )
